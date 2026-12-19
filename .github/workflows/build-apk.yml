@@ -1,17 +1,12 @@
-name: Build Android APK
+name: Build Debug APK
 
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [ main ]
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 jobs:
-  build-apk:
+  build:
     name: Build Debug APK
     runs-on: ubuntu-latest
 
@@ -30,20 +25,11 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install project dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install
 
       - name: Install Capacitor packages
-        run: |
-          npm install --no-audit --no-fund \
-            @capacitor/core \
-            @capacitor/cli \
-            @capacitor/android \
-            @capacitor/haptics \
-            @capacitor/status-bar
+        run: npm install @capacitor/core @capacitor/cli @capacitor/android
 
       - name: Build Vite web app
         run: npm run build
@@ -51,7 +37,7 @@ jobs:
       - name: Initialize, add, and sync Android platform
         run: |
           if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
-            npx cap init "Calculus" "com.calculus.calculator" --web-dir dist
+            npx cap init "Calculus" "com.calculus.app" --web-dir dist
           fi
           if [ ! -d android ]; then
             npx cap add android
@@ -59,15 +45,13 @@ jobs:
           npx cap sync android
 
       - name: Build debug APK with Gradle
-        working-directory: android
         run: |
+          cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug
 
       - name: Upload app-debug.apk artifact
         uses: actions/upload-artifact@v4
         with:
-          name: calculus-app-debug-apk
+          name: Calculus-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 30
