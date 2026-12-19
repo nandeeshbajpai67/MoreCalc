@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "Calculus — Scientific Calculator",
+  "short_name": "Calculus",
+  "description": "An offline-first, arbitrary-precision scientific calculator and numerical calculus PWA.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#07090f",
+  "background_color": "#07090f",
+  "categories": ["education", "utilities", "productivity"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

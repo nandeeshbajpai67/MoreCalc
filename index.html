@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Calculus — Precision Scientific Calculator</title>
+    <meta
+      name="description"
+      content="An offline-first scientific calculator PWA with arbitrary-precision BigNumber arithmetic, numerical differentiation, and Adaptive Simpson integration."
+    />
+    <meta property="og:title" content="Calculus — Precision Scientific Calculator" />
+    <meta
+      property="og:description"
+      content="Offline-first scientific calculator with BigNumber precision, O(h^4) numerical differentiation, and Adaptive Simpson integration."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- PWA & Mobile Platform Meta -->
+    <meta name="theme-color" content="#07090f" id="meta-theme-color" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Calculus" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Critical Dark Background Guard (prevents any white unstyled flash) -->
+    <style>
+      html, body, #root { background-color: #07090f; color: #f1f3f4; margin: 0; padding: 0; }
+    </style>
+
+    <!-- Typography: DM Sans + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Local bundled math.js for instant zero-network BigNumber precision -->
+    <script src="/vendor/math.js"></script>
+  </head>
+  <body>
+    <div class="ambient-scene" aria-hidden="true">
+      <div class="ambient-orb orb-one"></div>
+      <div class="ambient-orb orb-two"></div>
+      <div class="ambient-orb orb-three"></div>
+    </div>
+
+    <div id="root">
+      <div class="app-shell">
+        <!-- Minimal Top Bar -->
+        <header class="app-header">
+          <a href="/" class="brand-title">Calculus</a>
+
+          <div class="header-actions">
+            <span
+              id="offline-indicator"
+              class="offline-chip"
+              role="status"
+              aria-live="polite"
+              hidden
+            >
+              Offline
+            </span>
+
+            <button
+              type="button"
+              id="history-toggle-btn"
+              class="icon-pill-btn"
+              aria-label="Open calculation history"
+              aria-expanded="false"
+              aria-controls="history-panel"
+              title="History"
+            >
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              id="settings-open-btn"
+              class="icon-pill-btn"
+              aria-label="Open settings"
+              aria-haspopup="dialog"
+              aria-controls="settings-modal"
+              title="Settings"
+            >
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Status Chips Row -->
+        <div class="status-row">
+          <div class="status-chips">
+            <button
+              type="button"
+              id="indicator-angle"
+              class="status-chip status-chip-toggle"
+              aria-label="Toggle angle unit between degrees and radians"
+            >
+              DEG
+            </button>
+            <span id="indicator-precision" class="status-chip">BigNumber</span>
+            <span id="indicator-memory" class="status-chip status-chip-accent" hidden>M = 0</span>
+            <span id="indicator-second" class="status-chip status-chip-accent" hidden>2nd</span>
+          </div>
+
+          <button
+            type="button"
+            id="copy-result-btn"
+            class="copy-icon-btn"
+            aria-label="Copy result to clipboard"
+            title="Copy result"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Calculator Workspace -->
+        <main class="workspace">
+          <!-- Open Smoked-Glass Display -->
+          <section class="display-area" aria-label="Calculator display">
+            <div class="expression-wrap">
+              <input
+                id="expression-input"
+                type="text"
+                class="expression-display"
+                value=""
+                placeholder="0"
+                aria-label="Mathematical expression"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                inputmode="none"
+              />
+            </div>
+
+            <div
+              id="result-display"
+              class="result-display"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              <span id="result-text" class="result-value">0</span>
+            </div>
+          </section>
+
+          <!-- Sculpted Single-Label 6×8 Glass Keypad -->
+          <div class="keypad-grid" role="group" aria-label="Scientific calculator keypad">
+            <!-- Row 1: Compact Mode & Memory Pills -->
+            <button type="button" class="key" id="btn-2nd" data-action="toggle-2nd" aria-pressed="false" aria-label="Second functions">2nd</button>
+            <button type="button" class="key" id="btn-angle" data-action="toggle-angle" aria-label="Toggle Degrees or Radians">
+              <span id="angle-btn-label">DEG</span>
+            </button>
+            <button type="button" class="key" data-action="memory-clear" aria-label="Memory clear">MC</button>
+            <button type="button" class="key" data-action="memory-recall" aria-label="Memory recall">MR</button>
+            <button type="button" class="key" data-action="memory-add" aria-label="Memory add">M+</button>
+            <button type="button" class="key" data-action="memory-sub" aria-label="Memory subtract">M-</button>
+
+            <!-- Row 2: Calculus & Hyperbolic (clean single labels swap on 2nd) -->
+            <button
+              type="button"
+              class="key key-calculus"
+              data-primary-action="open-deriv"
+              data-second-insert="deriv("
+              data-primary-label="d/dx"
+              data-second-label="deriv"
+              aria-label="Numerical differentiation"
+            >d/dx</button>
+            <button
+              type="button"
+              class="key key-calculus"
+              data-primary-action="open-integ"
+              data-second-insert="integ("
+              data-primary-label="∫"
+              data-second-label="integ"
+              aria-label="Numerical integration"
+            >∫</button>
+            <button
+              type="button"
+              class="key"
+              data-primary-insert="sinh("
+              data-second-insert="x"
+              data-primary-label="sinh"
+              data-second-label="x"
+              aria-label="Hyperbolic sine or variable x"
+            >sinh</button>
+            <button
+              type="button"
+              class="key"
+              data-primary-insert="cosh("
+              data-second-insert=", "
+              data-primary-label="cosh"
+              data-second-label=","
+              aria-label="Hyperbolic cosine or comma"
+            >cosh</button>
+            <button
+              type="button"
+              class="key"
+              data-primary-insert="tanh("
+              data-second-insert="Ans"
+              data-primary-label="tanh"
+              data-second-label="Ans"
+              aria-label="Hyperbolic tangent or previous answer"
+            >tanh</button>
+            <button type="button" class="key" data-insert="abs(" aria-label="Absolute value">|x|</button>
+
+            <!-- Row 3: Trig, Logs & Reciprocal -->
+            <button
+              type="button"
+              class="key"
+              data-primary-insert="sin("
+              data-second-insert="asin("
+              data-primary-label="sin"
+              data-second-label="sin⁻¹"
+              aria-label="Sine or inverse sine"
+            >sin</button>
+            <button
+              type="button"
+              class="key"
+              data-primary-insert="cos("
+              data-second-insert="acos("
+              data-primary-label="cos"
+              data-second-label="cos⁻¹"
+              aria-label="Cosine or inverse cosine"
+            >cos</button>
+            <button
+              type="button"
+              class="key"
+              data-primary-insert="tan("
+              data-second-insert="atan("
+              data-primary-label="tan"
+              data-second-label="tan⁻¹"
+              aria-label="Tangent or inverse tangent"
+            >tan</button>
+            <button
+              type="button"
+              class="key"
+              data-primary-insert="log("
+              data-second-insert="10^("
+              data-primary-label="log"
+              data-second-label="10ˣ"
+              aria-label="Base 10 logarithm or 10 to the power x"
+            >log</button>
+            <button
+              type="button"
+              class="key"
+              data-primary-insert="ln("
+              data-second-insert="e^("
+              data-primary-label="ln"
+              data-second-label="eˣ"
+              aria-label="Natural logarithm or e to the power x"
+            >ln</button>
+            <button type="button" class="key" data-action="reciprocal" aria-label="Reciprocal one over x">1/x</button>
+
+            <!-- Row 4: Powers, Roots, Parentheses, AC -->
+            <button
+              type="button"
+              class="key"
+              data-primary-insert="^2"
+              data-second-insert="sqrt("
+              data-primary-label="x²"
+              data-second-label="√x"
+              aria-label="Square or square root"
+            >x²</button>
+            <button
+              type="button"
+              class="key"
+              data-primary-insert="^3"
+              data-second-insert="cbrt("
+              data-primary-label="x³"
+              data-second-label="∛x"
+              aria-label="Cube or cube root"
+            >x³</button>
+            <button
+              type="button"
+              class="key"
+              data-primary-insert="^"
+              data-second-insert="yroot("
+              data-primary-label="xʸ"
+              data-second-label="ʸ√x"
+              aria-label="Power or y-th root"
+            >xʸ</button>
+            <button type="button" class="key" data-insert="(" aria-label="Left parenthesis">(</button>
+            <button type="button" class="key" data-insert=")" aria-label="Right parenthesis">)</button>
+            <button type="button" class="key key-danger" data-action="clear-all" aria-label="All clear">AC</button>
+
+            <!-- Row 5: Factorial, 7, 8, 9, Divide, DEL -->
+            <button type="button" class="key" data-insert="!" aria-label="Factorial">x!</button>
+            <button type="button" class="key key-num" data-insert="7">7</button>
+            <button type="button" class="key key-num" data-insert="8">8</button>
+            <button type="button" class="key key-num" data-insert="9">9</button>
+            <button type="button" class="key key-operator-symbol" data-insert="/" aria-label="Divide">÷</button>
+            <button type="button" class="key key-warn" data-action="delete" aria-label="Delete last character">DEL</button>
+
+            <!-- Row 6: Pi, 4, 5, 6, Multiply, Percent -->
+            <button type="button" class="key" data-insert="π" aria-label="Pi constant">π</button>
+            <button type="button" class="key key-num" data-insert="4">4</button>
+            <button type="button" class="key key-num" data-insert="5">5</button>
+            <button type="button" class="key key-num" data-insert="6">6</button>
+            <button type="button" class="key key-operator-symbol" data-insert="*" aria-label="Multiply">×</button>
+            <button type="button" class="key" data-insert="%" aria-label="Percent or modulo">%</button>
+
+            <!-- Row 7: Euler's e, 1, 2, 3, Subtract, EXP -->
+            <button type="button" class="key" data-insert="e" aria-label="Euler number e">e</button>
+            <button type="button" class="key key-num" data-insert="1">1</button>
+            <button type="button" class="key key-num" data-insert="2">2</button>
+            <button type="button" class="key key-num" data-insert="3">3</button>
+            <button type="button" class="key key-operator-symbol" data-insert="-" aria-label="Subtract">−</button>
+            <button type="button" class="key" data-insert="E" aria-label="Scientific notation exponent">EXP</button>
+
+            <!-- Row 8: Sign, 0, Decimal, Add, Equals -->
+            <button type="button" class="key key-num" data-action="toggle-sign" aria-label="Toggle positive or negative sign">+/−</button>
+            <button type="button" class="key key-num" data-insert="0">0</button>
+            <button type="button" class="key key-num" data-insert="." aria-label="Decimal point">.</button>
+            <button type="button" class="key key-operator-symbol" data-insert="+" aria-label="Add">+</button>
+            <button type="button" class="key key-eq" data-action="evaluate" aria-label="Equals">=</button>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Floating Frosted Copy Toast -->
+    <div id="copy-toast" class="copy-toast" role="status" aria-live="polite">Copied</div>
+
+    <!-- Hidden History Bottom-Sheet Modal -->
+    <div id="history-backdrop" class="drawer-backdrop" hidden></div>
+    <aside
+      id="history-panel"
+      class="history-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Calculation History"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="history-header">
+        <h2 class="history-title">History</h2>
+        <div class="history-header-actions">
+          <button
+            type="button"
+            id="history-clear-btn"
+            class="text-action-btn"
+            disabled
+          >
+            Clear All
+          </button>
+          <button
+            type="button"
+            id="history-close-btn"
+            class="icon-close-btn"
+            aria-label="Close history"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="history-list" class="history-list" role="list"></div>
+    </aside>
+
+    <!-- Guided Numerical Calculus Modal -->
+    <div
+      id="calculus-modal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="calculus-modal-title"
+      hidden
+    >
+      <div class="modal-card">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 id="calculus-modal-title" class="modal-title">Numerical Calculus</h2>
+          <button type="button" class="icon-close-btn" data-close-modal="calculus-modal" aria-label="Close calculus dialog">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="segmented-tabs" role="tablist" aria-label="Calculus operation">
+          <button
+            type="button"
+            id="tab-deriv"
+            class="segmented-tab is-active"
+            role="tab"
+            aria-selected="true"
+            data-calc-tab="deriv"
+          >
+            Derivative (d/dx)
+          </button>
+          <button
+            type="button"
+            id="tab-integ"
+            class="segmented-tab"
+            role="tab"
+            aria-selected="false"
+            data-calc-tab="integ"
+          >
+            Integral (∫)
+          </button>
+        </div>
+
+        <form id="calculus-form" class="modal-form" novalidate>
+          <div class="form-field">
+            <label for="calc-fx-input" class="field-label">Function f(x)</label>
+            <input
+              id="calc-fx-input"
+              type="text"
+              class="field-input mono-input"
+              placeholder="e.g. x^3 + 2*sin(x)"
+              required
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <div class="snippet-row" aria-label="Quick function snippets">
+              <button type="button" class="snippet-btn" data-snippet="x">x</button>
+              <button type="button" class="snippet-btn" data-snippet="x^2">x²</button>
+              <button type="button" class="snippet-btn" data-snippet="sin(x)">sin(x)</button>
+              <button type="button" class="snippet-btn" data-snippet="cos(x)">cos(x)</button>
+              <button type="button" class="snippet-btn" data-snippet="e^x">eˣ</button>
+              <button type="button" class="snippet-btn" data-snippet="ln(x)">ln(x)</button>
+              <button type="button" class="snippet-btn" data-snippet="sqrt(x)">√x</button>
+            </div>
+          </div>
+
+          <div id="deriv-fields" class="form-field">
+            <label for="calc-x0-input" class="field-label">Evaluation point x₀</label>
+            <input
+              id="calc-x0-input"
+              type="text"
+              class="field-input mono-input"
+              placeholder="e.g. 2 or π/4"
+              value="1"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <p class="field-hint">
+              Evaluated via Richardson Extrapolation on central finite differences (O(h⁴) accuracy).
+            </p>
+          </div>
+
+          <div id="integ-fields" class="form-grid-2" hidden>
+            <div class="form-field">
+              <label for="calc-a-input" class="field-label">Lower bound (a)</label>
+              <input
+                id="calc-a-input"
+                type="text"
+                class="field-input mono-input"
+                placeholder="e.g. 0"
+                value="0"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </div>
+            <div class="form-field">
+              <label for="calc-b-input" class="field-label">Upper bound (b)</label>
+              <input
+                id="calc-b-input"
+                type="text"
+                class="field-input mono-input"
+                placeholder="e.g. π"
+                value="1"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </div>
+            <p class="field-hint form-span-2">
+              Evaluated via Adaptive Simpson's 1/3 Rule (tolerance 10⁻¹⁰, max recursion depth 15).
+            </p>
+          </div>
+
+          <div id="calculus-form-error" class="form-error" role="alert" hidden></div>
+
+          <div class="modal-actions">
+            <button type="button" id="calc-insert-template-btn" class="btn-secondary">
+              Insert Template
+            </button>
+            <button type="submit" class="btn-primary">
+              Calculate
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div
+      id="settings-modal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-modal-title"
+      hidden
+    >
+      <div class="modal-card">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 id="settings-modal-title" class="modal-title">Settings</h2>
+          <button type="button" class="icon-close-btn" data-close-modal="settings-modal" aria-label="Close settings">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="settings-body">
+          <div class="setting-group">
+            <span class="field-label">Appearance</span>
+            <div class="segmented-tabs" role="radiogroup" aria-label="Theme preference">
+              <button type="button" class="segmented-tab" data-theme-option="system" role="radio" aria-checked="false">
+                System
+              </button>
+              <button type="button" class="segmented-tab is-active" data-theme-option="dark" role="radio" aria-checked="true">
+                Dark
+              </button>
+              <button type="button" class="segmented-tab" data-theme-option="light" role="radio" aria-checked="false">
+                Light
+              </button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Haptic Feedback</div>
+              <div class="setting-desc">Vibrate on key presses where supported</div>
+            </div>
+            <button
+              type="button"
+              id="haptics-toggle-btn"
+              class="switch-btn"
+              role="switch"
+              aria-checked="true"
+              aria-label="Toggle haptic feedback"
+            >
+              <span class="switch-thumb"></span>
+            </button>
+          </div>
+
+          <div class="setting-info">
+            <div class="setting-title">Arithmetic &amp; Constants</div>
+            <div class="setting-desc">
+              64-digit BigNumber precision with CODATA 2022 values for π and e. Works completely offline.
+            </div>
+          </div>
+
+          <div id="settings-install-row" class="setting-row" hidden>
+            <div>
+              <div class="setting-title">Install Mobile App</div>
+              <div class="setting-desc">Add Calculus to your home screen for full-screen offline use</div>
+            </div>
+            <button type="button" id="settings-install-btn" class="btn-primary">
+              Install
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- iOS Safari Install Guide Modal -->
+    <div
+      id="ios-install-modal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ios-install-title"
+      hidden
+    >
+      <div class="modal-card">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 id="ios-install-title" class="modal-title">Install on iPhone / iPad</h2>
+          <button type="button" class="icon-close-btn" data-close-modal="ios-install-modal" aria-label="Close install instructions">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+        <div class="settings-body">
+          <p class="setting-desc">
+            1. Tap the <strong>Share</strong> button in the Safari toolbar.
+          </p>
+          <p class="setting-desc">
+            2. Scroll down and tap <strong>Add to Home Screen</strong>.
+          </p>
+          <button type="button" class="btn-primary btn-full" data-close-modal="ios-install-modal">
+            Got it
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

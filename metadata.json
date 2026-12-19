@@ -1,0 +1,6 @@
+{
+  "name": "Calculus",
+  "description": "Offline-first scientific calculator PWA with arbitrary-precision BigNumber arithmetic, O(h^4) numerical differentiation, and Adaptive Simpson integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

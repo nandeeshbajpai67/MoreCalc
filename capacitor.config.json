@@ -1,0 +1,19 @@
+{
+  "appId": "com.calculus.calculator",
+  "appName": "Calculus",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 300,
+      "backgroundColor": "#07090f",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#07090f"
+    }
+  }
+}
