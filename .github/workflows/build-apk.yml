@@ -26,10 +26,10 @@ jobs:
           java-version: '21'
 
       - name: Install project dependencies
-        run: npm install
+       run: npm install --legacy-peer-deps
 
       - name: Install Capacitor packages
-        run: npm install @capacitor/core @capacitor/cli @capacitor/android
+      run: npm install --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/android
 
       - name: Build Vite web app
         run: npm run build
